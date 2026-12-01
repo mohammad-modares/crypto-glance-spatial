@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Crypto Glance Spatial</string>
+    <string name="prices_panel_title">Live prices</string>
+    <string name="prices_loading">Loading live prices…</string>
+    <string name="prices_unavailable">Unavailable</string>
+    <string name="prices_source">Source: CoinGecko</string>
+    <string name="prices_refresh">Tap to refresh</string>
+</resources>

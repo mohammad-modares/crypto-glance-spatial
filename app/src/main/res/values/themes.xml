@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spatial apps run fullscreen with a translucent theme; the Spatial SDK
+         draws the window background (material background enabled in the manifest). -->
+    <style name="Theme.CryptoGlanceSpatial" parent="android:Theme.Translucent.NoTitleBar.Fullscreen" />
+</resources>
