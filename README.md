@@ -6,7 +6,8 @@ the user in 3D space. Built for the **PICO Space Program** (Devpost:
 `pico-space-program.devpost.com`), Android track.
 
 - **Entrant:** Mohammad Modares (solo), org `blackatlas`
-- **Status:** Phase 1 — scaffold + live prices panel. See `PLAN.md` in
+- **Status:** Phase 1 — scaffold + live prices panel. **`assembleDebug` builds clean
+  (APK 32 MB, verified 1 Dec 2026) and all 5 unit tests pass.** See `PLAN.md` in
   `~/workspace/hackathons/pico/` for the full plan (not in this repo).
 - **Target submission:** Sun 24 Jan 2027 · **Hard deadline: Mon 1 Feb 2027, 23:30 Tehran**
 - **License:** MIT
@@ -51,6 +52,35 @@ export ANDROID_HOME=<path-to-android-sdk>
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest   # JVM unit tests (data parsing)
 ```
+
+### Building on this VM (sandbox notes)
+
+The build VM routes all traffic through an egress proxy that MITMs TLS and
+blocks IPv6 loopback for Java processes. The build only works with all three
+of these in place (they are VM-local, not part of the repo):
+
+1. **Force IPv4 for Java:** `export _JAVA_OPTIONS="-Djava.net.preferIPv4Stack=true"`
+   (also in `gradle.properties` `org.gradle.jvmargs` for the daemon — note
+   Gradle drops this flag from `org.gradle.jvmargs`, so `_JAVA_OPTIONS` is
+   what actually reaches the daemon; the client JVM gets it via `JAVA_OPTS`).
+   Without it, Gradle's daemon IPC over loopback fails ("Could not receive a
+   message from the daemon") and the daemon's proxy connections reset.
+2. **Trust the sandbox CA:** the proxy MITMs TLS with `CN = Hatch Sandbox Egress CA`.
+   Import it into the JDK trust store once:
+   `keytool -import -trustcacerts -alias hatch-egress-ca -file /etc/ssl/certs/hatch-egress-ca.pem -keystore $JAVA_HOME/lib/security/cacerts -storepass changeit -noprompt`
+   Without it, every Gradle download fails with a PKIX path-building error.
+3. **Proxy for Gradle:** `~/.gradle/gradle.properties` (user-level, never in
+   the repo) with `systemProp.http(s).proxyHost=hatch-egress-proxy`,
+   `systemProp.http(s).proxyPort=3128` and `nonProxyHosts=localhost|127.0.0.1`.
+   No credentials — the proxy does not require auth.
+4. **Android SDK:** `sdkmanager` cannot fetch through this proxy (Java's
+   `HttpURLConnection` tunneling fails), so the SDK packages were installed
+   manually: download the zips with `curl` from `dl.google.com` (verify
+   SHA-1 against `repository2-1.xml`), unzip into `$ANDROID_HOME`, and write
+   `source.properties` per package (platform-tools 37.0.3, platform 35 rev 2,
+   build-tools 35.0.0) plus the license hashes in `$ANDROID_HOME/licenses/`.
+   Do NOT write hand-made `package.xml` files — AGP's parser rejects them;
+   `source.properties` alone is enough.
 
 ## Run it on the emulator (user's Windows laptop)
 
